@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contagem regressiva</title>
+  <style>
+    :root {
+      --ink: #f7efe1;
+      --muted: #b9aa95;
+      --faint: #806f65;
+      --night: #08070b;
+      --wine: #241019;
+      --ember: #c79a55;
+      --teal: #2d8c80;
+      --line: rgba(247, 239, 225, 0.15);
+      --panel: rgba(18, 14, 18, 0.74);
+      --panel-strong: rgba(28, 18, 24, 0.88);
+      --shadow: rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--night);
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        linear-gradient(180deg, rgba(8, 7, 11, 0.92), rgba(36, 16, 25, 0.86) 54%, rgba(8, 7, 11, 0.98)),
+        repeating-linear-gradient(115deg, rgba(199, 154, 85, 0.05) 0 1px, transparent 1px 28px),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 9px),
+        #08070b;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.7), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.72)),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.48), transparent 32%, rgba(0, 0, 0, 0.62));
+      z-index: 0;
+    }
+
+    body::after {
+      opacity: 0.16;
+      background-image:
+        linear-gradient(rgba(247, 239, 225, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(247, 239, 225, 0.1) 1px, transparent 1px);
+      background-size: 120px 120px;
+      mask-image: linear-gradient(180deg, transparent, #000 18%, #000 78%, transparent);
+      z-index: 1;
+    }
+
+    .countdown-wrap {
+      position: relative;
+      z-index: 3;
+      width: min(100%, 1040px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 64px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .visions-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .vision {
+      position: absolute;
+      width: var(--vision-size, 180px);
+      max-width: 42vw;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 8px;
+      opacity: 0;
+      filter: grayscale(0.2) contrast(1.12) saturate(0.85);
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.62), 0 0 28px rgba(199, 154, 85, 0.16);
+      animation: vision-flicker 2.65s ease-in-out forwards;
+      transform: translate(-50%, -50%) scale(0.92) rotate(var(--vision-rotate, 0deg));
+    }
+
+    @keyframes vision-flicker {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.82) rotate(var(--vision-rotate, 0deg));
+      }
+
+      18%,
+      74% {
+        opacity: 0.64;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--vision-rotate, 0deg));
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.08) rotate(var(--vision-rotate, 0deg));
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .intro {
+      display: grid;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .countdown-label {
+      color: var(--ember);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .countdown-title {
+      max-width: 720px;
+      color: var(--ink);
+      font-size: 38px;
+      font-weight: 500;
+      line-height: 1.15;
+      text-shadow: 0 10px 38px rgba(0, 0, 0, 0.75);
+    }
+
+    .mystery-mark {
+      width: 112px;
+      height: 112px;
+      border: 1px solid rgba(199, 154, 85, 0.34);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 34px rgba(199, 154, 85, 0.09), 0 18px 52px var(--shadow);
+    }
+
+    .mystery-mark::before {
+      content: "";
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(45, 140, 128, 0.7);
+      transform: rotate(45deg);
+      box-shadow: 0 0 22px rgba(45, 140, 128, 0.2);
+    }
+
+    .units {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(130px, 1fr));
+      gap: 14px;
+    }
+
+    .unit-card {
+      min-height: 138px;
+      padding: 22px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 20px 60px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+    }
+
+    .unit-number {
+      color: var(--ink);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 56px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-shadow: 0 0 28px rgba(199, 154, 85, 0.22);
+    }
+
+    .unit-name {
+      color: var(--muted);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .progress-bar-wrap {
+      width: min(100%, 520px);
+      display: grid;
+      gap: 14px;
+    }
+
+    .progress-bar-bg {
+      height: 7px;
+      overflow: hidden;
+      border: 1px solid rgba(247, 239, 225, 0.12);
+      border-radius: 999px;
+      background: rgba(247, 239, 225, 0.08);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), var(--ember));
+      transition: width 1s linear;
+      box-shadow: 0 0 20px rgba(199, 154, 85, 0.38);
+    }
+
+    .target-date {
+      color: var(--faint);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .done-msg {
+      grid-column: 1 / -1;
+      width: min(100%, 620px);
+      margin: 0 auto;
+      padding: 28px;
+      color: var(--ink);
+      font-size: 28px;
+      text-align: center;
+      background: var(--panel-strong);
+      border: 1px solid rgba(199, 154, 85, 0.34);
+      border-radius: 8px;
+      box-shadow: 0 22px 70px var(--shadow);
+    }
+
+    .audio-start {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 5;
+      min-height: 44px;
+      border: 1px solid rgba(199, 154, 85, 0.45);
+      border-radius: 8px;
+      padding: 11px 16px;
+      color: var(--ink);
+      background: rgba(8, 7, 11, 0.92);
+      font: 700 13px Arial, Helvetica, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .audio-start[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .countdown-wrap {
+        min-height: 100svh;
+        padding: 34px 14px 28px;
+        justify-content: flex-start;
+        gap: 24px;
+      }
+
+      .mystery-mark {
+        width: 82px;
+        height: 82px;
+      }
+
+      .mystery-mark::before {
+        width: 38px;
+        height: 38px;
+      }
+
+      .countdown-title {
+        font-size: 28px;
+      }
+
+      .units {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .unit-card {
+        min-height: 118px;
+        padding: 18px 10px 14px;
+      }
+
+      .vision {
+        max-width: 58vw;
+      }
+
+      .unit-number {
+        font-size: 42px;
+      }
+
+      .unit-name {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+      }
+
+      .target-date {
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .audio-start {
+        right: 12px;
+        bottom: 12px;
+        max-width: calc(100vw - 24px);
+      }
+    }
+
+    @media (max-width: 380px) {
+      .countdown-wrap {
+        padding-inline: 10px;
+      }
+
+      .countdown-title {
+        font-size: 24px;
+      }
+
+      .unit-card {
+        min-height: 104px;
+      }
+
+      .unit-number {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <audio id="background-music" src="musica.mp3" autoplay loop playsinline preload="auto"></audio>
+  <div class="visions-layer" id="visions-layer" aria-hidden="true"></div>
+
+  <main class="countdown-wrap">
+    <h1 class="sr-only">Contagem regressiva para sábado, 06 de junho de 2026 às 16h</h1>
+
+    <div class="mystery-mark" aria-hidden="true"></div>
+
+    <section class="intro" aria-label="Contagem regressiva">
+      <div class="countdown-label">contagem regressiva</div>
+      <div class="countdown-title" id="main-title">Algo se aproxima no silêncio</div>
+    </section>
+
+    <section class="units" id="units-row" aria-live="polite">
+      <div class="unit-card">
+        <span class="unit-number" id="days">--</span>
+        <span class="unit-name">dias</span>
+      </div>
+      <div class="unit-card">
+        <span class="unit-number" id="hours">--</span>
+        <span class="unit-name">horas</span>
+      </div>
+      <div class="unit-card">
+        <span class="unit-number" id="minutes">--</span>
+        <span class="unit-name">minutos</span>
+      </div>
+      <div class="unit-card">
+        <span class="unit-number" id="seconds">--</span>
+        <span class="unit-name">segundos</span>
+      </div>
+    </section>
+
+    <div class="progress-bar-wrap" aria-hidden="true">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="target-date">sábado, 06 de junho de 2026 · 16h00</div>
+  </main>
+
+  <button class="audio-start" id="audio-start" type="button" hidden>Iniciar música</button>
+
+  <script>
+    const music = document.getElementById('background-music');
+    const audioStart = document.getElementById('audio-start');
+    const visionsLayer = document.getElementById('visions-layer');
+    const visionImages = [
+      '2abb61b39b44a427a6df4c4990f8144d.webp',
+      '93604b3e7f86379a1c5aa0ee5f67ffc6.jpg',
+      'ba20x30mulherchupandopirulitopb.webp',
+      'depositphotos_577381590-stock-photo-orgasm-concept-lollipop-woman-mouth.jpg',
+      'depositphotos_619647194-stock-photo-beautiful-woman-tanned-athletic-body.jpg',
+      'Imagens-de-bunda-para-você-começar-a-semana-de-forma-maravilhosa-7.webp',
+      'images (1).jpg',
+      'images (2).jpg',
+      'images.jpg'
+    ];
+    const target = new Date('2026-06-06T16:00:00');
+    const start = new Date('2026-06-01T00:00:00');
+    const totalMs = target - start;
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function tick() {
+      const now = new Date();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        document.getElementById('units-row').innerHTML = '<div class="done-msg">É agora.</div>';
+        document.getElementById('main-title').textContent = 'O momento chegou';
+        document.getElementById('progress').style.width = '100%';
+        return;
+      }
+
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+
+      document.getElementById('days').textContent = pad(days);
+      document.getElementById('hours').textContent = pad(hours);
+      document.getElementById('minutes').textContent = pad(minutes);
+      document.getElementById('seconds').textContent = pad(seconds);
+
+      const elapsed = totalMs - diff;
+      const pct = Math.min(100, Math.max(0, (elapsed / totalMs) * 100));
+      document.getElementById('progress').style.width = pct.toFixed(2) + '%';
+    }
+
+    async function startMusic() {
+      try {
+        music.volume = 0.75;
+        music.muted = false;
+        await music.play();
+        audioStart.hidden = true;
+      } catch (error) {
+        audioStart.hidden = false;
+      }
+    }
+
+    function showRandomVision() {
+      const image = document.createElement('img');
+      const src = visionImages[Math.floor(Math.random() * visionImages.length)];
+      const size = Math.round(110 + Math.random() * 120);
+      const x = Math.round(12 + Math.random() * 76);
+      const y = Math.round(12 + Math.random() * 76);
+      const rotate = Math.round(-7 + Math.random() * 14);
+
+      image.className = 'vision';
+      image.src = encodeURI(src);
+      image.alt = '';
+      image.decoding = 'async';
+      image.style.left = x + 'vw';
+      image.style.top = y + 'vh';
+      image.style.setProperty('--vision-size', size + 'px');
+      image.style.setProperty('--vision-rotate', rotate + 'deg');
+
+      visionsLayer.appendChild(image);
+      window.setTimeout(() => image.remove(), 2800);
+    }
+
+    tick();
+    setInterval(tick, 1000);
+
+    audioStart.addEventListener('click', startMusic);
+    document.addEventListener('DOMContentLoaded', startMusic);
+    window.addEventListener('load', startMusic);
+    window.addEventListener('pageshow', startMusic);
+    window.addEventListener('pointerdown', startMusic, { once: true });
+    window.addEventListener('keydown', startMusic, { once: true });
+    startMusic();
+    showRandomVision();
+    setInterval(showRandomVision, 3000);
+  </script>
+</body>
+</html>
